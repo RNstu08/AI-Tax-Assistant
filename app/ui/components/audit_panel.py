@@ -37,22 +37,22 @@ EVIDENCE_LABELS = {
 }
 
 
-def prettify_field(field):
+def prettify_field(field: str) -> str:
     field_key = field.rsplit(".", 1)[-1]
     return FIELD_LABELS.get(
         field, FIELD_LABELS.get(field_key, field_key.replace("_", " ").capitalize())
     )
 
 
-def prettify_action(kind):
+def prettify_action(kind: str) -> str:
     return ACTION_LABELS.get(kind, kind.replace("_", " ").capitalize())
 
 
-def prettify_evidence(kind):
+def prettify_evidence(kind: str) -> str:
     return EVIDENCE_LABELS.get(kind, kind.replace("_", " ").capitalize())
 
 
-def format_diff(diff_json):
+def format_diff(diff_json: str) -> str:
     try:
         diffs = json.loads(diff_json)
     except Exception:

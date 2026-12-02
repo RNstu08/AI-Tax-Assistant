@@ -24,7 +24,7 @@ from app.reports.summary import ReportSummary, build_summary
 class PDFStyler:
     """Centralizes all styling for the PDF report for a consistent and modern look."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         # --- Color Palette ---
         self.primary_color = colors.HexColor("#0056B3")  # A professional blue
         self.text_color = colors.HexColor("#333333")  # Dark grey for text
@@ -135,7 +135,7 @@ def _on_page_stylish(
     canvas.restoreState()
 
 
-def _build_header(story: list, summary: ReportSummary, styler: PDFStyler):
+def _build_header(story: list[Any], summary: ReportSummary, styler: PDFStyler) -> None:
     """Builds the main title and subtitle section."""
     story.append(Paragraph(t(summary.language, CopyKey.PDF_TITLE), styler.styles["Title"]))
     meta_text = (
@@ -146,7 +146,7 @@ def _build_header(story: list, summary: ReportSummary, styler: PDFStyler):
     story.append(Spacer(1, 8 * mm))
 
 
-def _build_intro_summary(story: list, summary: ReportSummary, styler: PDFStyler):
+def _build_intro_summary(story: list[Any], summary: ReportSummary, styler: PDFStyler) -> None:
     """Builds the personalized plain-language summary section."""
     ded = {e.category: e for e in summary.itemization}
     equip_items = [e for e in summary.itemization if "equipment_item" in e.category]
@@ -189,8 +189,11 @@ def _build_intro_summary(story: list, summary: ReportSummary, styler: PDFStyler)
 
 
 def _build_deductions_table(
-    story: list, summary: ReportSummary, styler: PDFStyler, include_categories: set | None
-):
+    story: list[Any],
+    summary: ReportSummary,
+    styler: PDFStyler,
+    include_categories: set[str] | None,
+) -> None:
     """Builds and styles the main table of itemized deductions."""
     story.append(Paragraph("Your Calculated Deductions", styler.styles["H2"]))
 
@@ -222,7 +225,9 @@ def _build_deductions_table(
     story.append(total_para)
 
 
-def _build_checklist_and_footer(story: list, summary: ReportSummary, styler: PDFStyler):
+def _build_checklist_and_footer(
+    story: list[Any], summary: ReportSummary, styler: PDFStyler
+) -> None:
     """Builds the final checklist and disclaimer sections."""
     story.append(Spacer(1, 8 * mm))
     story.append(Paragraph("Receipts & Document Checklist", styler.styles["H2"]))
@@ -260,20 +265,18 @@ def generate_pdf_bytes(
     _build_checklist_and_footer(story, summary, styler)
 
     # --- Compile the PDF ---
-    def on_page_handler(canvas, doc):
+    def on_page_handler(canvas: Any, doc: Any) -> None:
         _on_page_stylish(canvas, doc, styler, watermark_text)
 
     doc.build(story, onFirstPage=on_page_handler, onLaterPages=on_page_handler)
-    # on_page_handler = lambda canvas, doc: _on_page_stylish(canvas, doc, styler, watermark_text)
-    # doc.build(story, onFirstPage=on_page_handler, onLaterPages=on_page_handler)
     return buf.getvalue()
 
 
 # This function remains the same, as its logic is about orchestration, not presentation.
 def export_pdf_and_log(
     user_id: str,
-    state,
-    store,
+    state: Any,
+    store: Any,
     include_categories: Iterable[str] | None = None,
     watermark_text: str | None = None,
 ) -> tuple[bytes, int]:

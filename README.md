@@ -50,7 +50,7 @@ User Input ──────►│           Orchestrator           │
                                  │
                                  ▼
                      UI (Answer & Actions)
-````
+```
 
 ## 🖥️ Usage Guide
 
@@ -93,7 +93,7 @@ User Input ──────►│           Orchestrator           │
 **1. Clone the Repository**
 
 ```bash
-git clone [https://github.com/RNstu08/AI-Tax-Assistant.git](https://github.com/RNstu08/AI-Tax-Assistant.git)
+git clone https://github.com/RNstu08/AI-Tax-Assistant.git
 cd AI-Tax-Assistant
 ```
 
@@ -113,7 +113,6 @@ source .venv/bin/activate
 This command installs the project in editable mode along with all development dependencies.
 
 ```bash
-pip install -e .
 pip install -r requirements-dev.txt
 # For OCR capabilities (optional, requires Tesseract installation)
 pip install -r requirements-ocr.txt
@@ -199,6 +198,6 @@ The project is configured with a professional-grade testing and CI pipeline.
     ```bash
     pytest -q
     ```
-  - **CI:** The workflow in `.github/workflows/ci.yml` automatically runs linting (Ruff), formatting checks (Black), type checks (Mypy), and the full Pytest suite on every push and pull request.
-
-<!-- end list -->
+  - **CI:** The workflow in `.github/workflows/ci.yml` runs linting (Ruff), formatting checks (Black), type checks (Mypy), and the full Pytest suite on every push and pull request, on Linux and Windows. The checkers are pinned in `requirements-dev.txt`.
+  - **No API key needed for tests:** without `GROQ_API_KEY`, the LLM adapter answers with a deterministic offline stub, so the suite runs offline and gives the same result every time.
+  - **What the tests cover (40):** the tax calculators (commuting, home office, equipment) and money rounding, rule loading and retrieval, receipt parsing, OCR consent, the safety policy and file checks, the profile store's versioning, diff and undo, receipt import (including a forged import request), multi-turn memory ("I bought another one"), and three golden conversations end to end.

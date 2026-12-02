@@ -1,6 +1,8 @@
 import base64
 from pathlib import Path
 
+import pytest
+
 from app.memory.store import ProfileStore
 from app.ocr.runner import run_ocr_on_attachment
 
@@ -25,7 +27,17 @@ def test_mock_ocr_flow(tmp_path: Path):
     parsed = run_ocr_on_attachment(store, meta["id"])
 
     assert parsed is not None
-    # FIX: The test should accept a result from either the mock or real engine.
+    # The test should accept a result from either the mock or real engine.
     assert parsed["engine"] in ["mock", "tesseract"]
     # We also make the final check more robust.
     assert "items" in parsed["parsed_data"]
+
+
+def test_ocr_is_refused_without_consent(tmp_path: Path):
+    store = ProfileStore(sqlite_path=str(tmp_path / "t.db"), upload_dir=str(tmp_path / "up"))
+    meta = store.add_attachment(
+        "no_consent", "r.png", "image/png", TINY_PNG_BYTES, "equipment", "t1"
+    )
+    with pytest.raises(PermissionError):
+        run_ocr_on_attachment(store, meta["id"])
+    assert store.get_receipt_parse_by_attachment(meta["id"]) is None

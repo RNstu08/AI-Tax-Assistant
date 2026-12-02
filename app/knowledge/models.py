@@ -21,7 +21,7 @@ class Rule(BaseModel):
         ..., pattern=r"^calc_(commute|home_office|equipment_item|donations)$"
     )
 
-    # FIX: Add type hints for 'info' and the return value
+    # Add type hints for 'info' and the return value
     @field_validator("year")
     @classmethod
     def year_matches_rule_id(cls, v: int, info: ValidationInfo) -> int:
