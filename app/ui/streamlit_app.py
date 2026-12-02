@@ -21,7 +21,7 @@ from app.ui.components.trace_panel import render_trace_panel
 # --- UI Helper Functions ---
 
 
-def _inject_custom_css():
+def _inject_custom_css() -> None:
     """Injects custom CSS for a polished, interactive UI with a 'moving bar' active tab style."""
     st.markdown(
         """
@@ -59,7 +59,7 @@ def _inject_custom_css():
     )
 
 
-def _sidebar_card_header(text: str, icon: str):
+def _sidebar_card_header(text: str, icon: str) -> str:
     """Creates a styled header for the card inside the sidebar."""
     header_html = (
         f'<div style="display: flex; align-items: center; border-bottom: 1px solid #31333F; '
@@ -70,7 +70,7 @@ def _sidebar_card_header(text: str, icon: str):
     return header_html
 
 
-def _setup_sidebar():
+def _setup_sidebar() -> None:
     """Configures the sidebar with a single, continuous list of styled tabs."""
     with st.sidebar:
 

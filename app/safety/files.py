@@ -12,7 +12,7 @@ def sanitize_filename(name: str) -> str:
     name = name.replace(" ", "_")
     name = re.sub(r"[^A-Za-z0-9._-]", "", name)
 
-    # FIX: If sanitization results in an empty or dot-only name, provide a safe default.
+    # If sanitization results in an empty or dot-only name, provide a safe default.
     if not name or name.strip(" .") == "":
         return "uploaded_file"
 

@@ -60,3 +60,32 @@ def test_full_ocr_import_flow(tmp_path: Path):
     state3 = run_turn(user_id=user_id, user_text="what is my equipment deduction?", store=store)
     assert "equipment_total" in state3.calc_results
     assert state3.calc_results["equipment_total"]["amount_eur"] == Decimal("950.00")
+
+
+def test_an_import_takes_amounts_from_the_saved_parse_not_the_request(tmp_path: Path):
+    store = ProfileStore(
+        sqlite_path=str(tmp_path / "test.db"), upload_dir=str(tmp_path / "uploads")
+    )
+    state = run_turn(user_id="a", user_text="Hello", store=store)
+    meta = store.add_attachment("a", "r.png", "image/png", TINY_PNG_BYTES, "equipment", "t1")
+    item = ParsedItem("Laptop", 1, D("950.00"), D("950.00"))
+    store.save_receipt_parse(
+        "a", meta["id"], "text", ParsedReceipt("S", None, [item], D("950")), "m"
+    )
+
+    # A request that names its own amount is refused: it has no attachment to read from.
+    forged = UIAction(kind="import_parsed_items", payload={"items": [{"total_eur": "99999"}]})
+    assert apply_ui_action("a", forged, state, store).errors
+
+    # Another user can't import from this attachment.
+    other = run_turn(user_id="b", user_text="Hello", store=store)
+    steal = UIAction(
+        kind="import_parsed_items", payload={"attachment_id": meta["id"], "item_indices": [0]}
+    )
+    assert apply_ui_action("b", steal, other, store).errors
+
+    # An index that doesn't exist imports nothing.
+    bad = UIAction(
+        kind="import_parsed_items", payload={"attachment_id": meta["id"], "item_indices": [5]}
+    )
+    assert apply_ui_action("a", bad, state, store).committed_action is None

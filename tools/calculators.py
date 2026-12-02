@@ -17,6 +17,7 @@ class CalcResult(TypedDict, total=False):
     assumptions: list[str]
     needs: list[str]
     year: int
+    explanation: str
 
 
 def calc_commute(

@@ -3,9 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from groq import Groq
+from groq.types.chat import ChatCompletionMessageParam
 
 
 class GroqAdapter:
@@ -16,7 +17,6 @@ class GroqAdapter:
 
     def __init__(self, api_key: str | None, timeout_s: float = 8.0) -> None:
         self.api_key = api_key
-        # self.offline = True
         self.offline = not api_key
         if not self.offline:
             self.client = Groq(api_key=self.api_key, timeout=timeout_s)
@@ -27,11 +27,12 @@ class GroqAdapter:
     def chat(self, model: str, messages: list[dict], temperature: float = 0.2) -> str:
         if self.offline:
             last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
-            # FIX: The 'h' variable was created but never used, so it has been removed.
             return f"[STUBBED RESPONSE for: '{last_user[:50]}...']"
 
         chat_completion = self.client.chat.completions.create(
-            messages=messages, model=model, temperature=temperature
+            messages=cast(list[ChatCompletionMessageParam], messages),
+            model=model,
+            temperature=temperature,
         )
         return chat_completion.choices[0].message.content or ""
 
@@ -40,27 +41,18 @@ class GroqAdapter:
             last_user = next(
                 (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
             ).lower()
-            print("OFFLINE ROUTER INPUT:", repr(last_user))  # DEBUG
-            # TEMP TEST: Force all router outputs to be equipment
-            hint = "equipment"
-            print(
-                "OFFLINE ROUTER RETURNING:",
-                {"intent": "deduction", "category_hint": hint, "retrieval_query": last_user},
-            )  # DEBUG
-            return {"intent": "deduction", "category_hint": hint, "retrieval_query": last_user}
             if any(w in last_user for w in ["commute", "pendler"]):
                 hint = "commuting"
             elif any(w in last_user for w in ["home office", "homeoffice"]):
                 hint = "home_office"
             elif any(w in last_user for w in ["equipment", "laptop", "arbeitsmittel", "gekauft"]):
                 hint = "equipment"
-                print("Offline router keywords test:", last_user, "| Hint?", hint)
             else:
                 hint = None
             return {"intent": "deduction", "category_hint": hint, "retrieval_query": last_user}
 
         chat_completion = self.client.chat.completions.create(
-            messages=messages,
+            messages=cast(list[ChatCompletionMessageParam], messages),
             model=model,
             temperature=temperature,
             response_format={"type": "json_object"},
@@ -85,7 +77,7 @@ class GroqAdapter:
             return
 
         stream = self.client.chat.completions.create(
-            messages=messages,
+            messages=cast(list[ChatCompletionMessageParam], messages),
             model=model,
             temperature=temperature,
             stream=True,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -107,8 +108,7 @@ class ProfileStore:
             self._ensure_schema(con)
 
     def _ensure_schema(self, con: sqlite3.Connection) -> None:
-        con.executescript(
-            """
+        con.executescript("""
             CREATE TABLE IF NOT EXISTS profiles (
                 user_id TEXT PRIMARY KEY, version INTEGER NOT NULL,
                 data TEXT NOT NULL, updated_at INTEGER NOT NULL
@@ -139,8 +139,7 @@ class ProfileStore:
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY(attachment_id) REFERENCES evidence_files(id)
             );
-            """
-        )
+            """)
 
     def get_profile(self, user_id: str) -> ProfileSnapshot:
         with _connect(self.sqlite_path) as con:
@@ -159,7 +158,9 @@ class ProfileStore:
     def apply_patch(self, user_id: str, patch: dict) -> tuple[ProfileSnapshot, list[dict]]:
         with _connect(self.sqlite_path) as con:
             current = self.get_profile(user_id)
-            old_data, new_data = current.data, current.data.copy()
+            # A deep copy: a shallow one shares the nested dicts, so the merge below would change
+            # old_data too, and the diff (the audit log and undo) would miss every nested change.
+            old_data, new_data = current.data, copy.deepcopy(current.data)
             _deep_merge(patch, new_data)
             new_version = current.version + 1
             diff = _compute_diff(old_data, new_data)
@@ -168,6 +169,17 @@ class ProfileStore:
                 (new_version, json.dumps(new_data), _utc_ms(), user_id),
             )
             return ProfileSnapshot(version=new_version, data=new_data), diff
+
+    def save_nlu_memory(self, user_id: str, memory: dict) -> None:
+        """Keeps the conversation's entity memory ("another one"). It is context, not a deduction,
+        so it doesn't create a profile version or an audit entry, and undo leaves it alone."""
+        with _connect(self.sqlite_path) as con:
+            current = self.get_profile(user_id)
+            data = {**current.data, "nlu_memory": memory}
+            con.execute(
+                "UPDATE profiles SET data=?, updated_at=? WHERE user_id=?",
+                (json.dumps(data), _utc_ms(), user_id),
+            )
 
     def commit_action(
         self,

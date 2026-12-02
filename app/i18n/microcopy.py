@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ def resolve_language(state: TurnState) -> str:
     return lang_detect(state.user_input)
 
 
-class CopyKey(str, Enum):
+class CopyKey(StrEnum):
     # General App
     DISCLAIMER = "disclaimer"
     ESTIMATED_AMOUNTS = "estimated_amounts"

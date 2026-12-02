@@ -116,7 +116,14 @@ def node_extractor(state: TurnState, policy: SafetyPolicy, nlu_memory: EntityMem
     )
     if ("year" in text or "jahr" in text) and not has_year_in_text and not filing_set:
         q_text = "For which tax year would you like to claim this deduction?"
-        state.questions.append(q_text)
+        state.questions.append(
+            ClarifyingQuestion(
+                id="filing_year",
+                text=q_text,
+                field_key="filing.filing_year",
+                why_it_matters="The rules and amounts differ between 2024 and 2025.",
+            )
+        )
         if not getattr(state, "answer_draft", None):
             state.answer_draft = q_text
         return state
@@ -180,9 +187,6 @@ def node_extractor(state: TurnState, policy: SafetyPolicy, nlu_memory: EntityMem
             # This loop now correctly processes items from both the parser and the memory
             for _ in range(item.get("quantity", 1)):
                 equipment_list.append(item_data)
-
-    # print("DEBUG: node_extractor patch_proposal:", patch)
-    # print("DEBUG: node_question_generator missing_keys:", missing_keys)
 
     if patch:
         state.patch_proposal = PatchProposal(patch=patch, rationale="Extracted from user input.")
@@ -391,7 +395,7 @@ def node_calculators(state: TurnState, policy: SafetyPolicy) -> TurnState:
 
 #     full_response = ""
 
-#     def collect_and_stream(token: str):
+#     def collect_and_stream(token: str) -> None:
 #         nonlocal full_response
 #         full_response += token
 #         on_token(token)
@@ -455,7 +459,7 @@ def node_reasoner(
 
     full_response = ""
 
-    def collect_and_stream(token: str):
+    def collect_and_stream(token: str) -> None:
         nonlocal full_response
         full_response += token
         on_token(token)
@@ -562,41 +566,43 @@ def apply_ui_action(
         store.commit_action(user_id, action_id, "set_preferences", patch, "", diff, True)
         state.profile = new_snapshot
     elif ui_action.kind == "import_parsed_items":
-        if not (ui_action.payload and "items" in ui_action.payload):
+        # The UI sends which items to import, never their amounts: the amounts come from the
+        # parse saved for that attachment, so a tampered request can't invent a deduction.
+        payload = ui_action.payload or {}
+        parse = (
+            store.get_receipt_parse_by_attachment(int(payload["attachment_id"]))
+            if "attachment_id" in payload
+            else None
+        )
+        if parse is None or parse["user_id"] != user_id or not payload.get("item_indices"):
             state.errors.append(
                 ErrorItem(code="invalid_payload", message="Import action is missing item data.")
             )
             return state
 
-        items_to_add = []
+        parsed_items = parse["parsed_data"].get("items", [])
         filing_year = last_state.profile.data.get("filing", {}).get(
             "filing_year", date.today().year
         )
-
-        for item in ui_action.payload["items"]:
-            try:
-                items_to_add.append(
-                    {
-                        "description": str(item["description"]),
-                        "amount_gross_eur": str(D(item["total_eur"])),
-                        "purchase_date": date(filing_year, 6, 15).isoformat(),
-                        "has_receipt": True,
-                    }
-                )
-            except (KeyError, TypeError):
-                continue
+        items_to_add = [
+            {
+                "description": str(parsed_items[i]["description"]),
+                "amount_gross_eur": str(D(parsed_items[i]["total_eur"])),
+                "purchase_date": date(filing_year, 6, 15).isoformat(),
+                "has_receipt": True,
+            }
+            for i in payload["item_indices"]
+            if isinstance(i, int) and 0 <= i < len(parsed_items)
+        ]
 
         if items_to_add:
             current_profile = store.get_profile(user_id)
             existing_items = current_profile.data.get("deductions", {}).get("equipment_items", [])
-            updated_items = existing_items + items_to_add
-            patch = {"deductions": {"equipment_items": updated_items}}
+            patch = {"deductions": {"equipment_items": existing_items + items_to_add}}
 
             new_snapshot, diff = store.apply_patch(user_id, patch)
             action_id = f"import_items:{uuid.uuid4().hex[:8]}"
-            store.commit_action(
-                user_id, action_id, "import_parsed_items", ui_action.payload, "", diff, True
-            )
+            store.commit_action(user_id, action_id, "import_parsed_items", payload, "", diff, True)
             state.profile = new_snapshot
             state.committed_action = CommitResult(
                 action_id=action_id, committed=True, version_after=new_snapshot.version
@@ -613,7 +619,7 @@ def run_turn(
 ) -> TurnState:
     """Non-streaming version for tests."""
 
-    def no_op_on_token(token: str):
+    def no_op_on_token(token: str) -> None:
         pass
 
     return run_turn_streaming(user_id, user_text, no_op_on_token, store, filing_year_override)
@@ -651,6 +657,8 @@ def run_turn_streaming(
     state = node_safety_gate(state, policy)
     state = node_router(state, groq)
     state = node_extractor(state, policy, nlu_memory)
+    if nlu_memory.changed:
+        store.save_nlu_memory(user_id, nlu_memory.to_dict())
     state = node_knowledge_agent(state, retriever)
     state = node_question_generator(state, policy)
     state = node_calculators(state, policy)

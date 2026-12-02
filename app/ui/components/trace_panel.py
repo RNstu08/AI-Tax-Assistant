@@ -1,7 +1,9 @@
+from typing import Any
+
 import streamlit as st
 
 
-def render_trace_panel(state):
+def render_trace_panel(state: Any) -> None:
     st.subheader("Decision Trace")
     st.markdown(
         """

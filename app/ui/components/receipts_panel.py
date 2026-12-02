@@ -158,7 +158,7 @@ def render_receipts_panel(state: TurnState | None) -> None:
                     st.session_state["just_ocr_id"] = None
                 with st.form(key=f"import_form_{attachment['id']}"):
                     st.write("**Parsed Items (Select to Import):**")
-                    items_to_import = []
+                    selected: list[int] = []
                     for i, item in enumerate(parsed["parsed_data"]["items"]):
                         cols = st.columns([1, 5])
                         is_selected = cols[0].checkbox(
@@ -171,15 +171,16 @@ def render_receipts_panel(state: TurnState | None) -> None:
                         cols[1].markdown(item_text, unsafe_allow_html=True)
 
                         if is_selected:
-                            items_to_import.append(item)
+                            selected.append(i)
                     if st.form_submit_button("✅ Import Selected"):
                         action = UIAction(
-                            kind="import_parsed_items", payload={"items": items_to_import}
+                            kind="import_parsed_items",
+                            payload={"attachment_id": attachment["id"], "item_indices": selected},
                         )
                         new_state = apply_ui_action(state.user_id, action, state, store)
                         st.session_state["last_result"] = new_state
                         st.success(
-                            f"Imported {len(items_to_import)} item(s)! You can review all imported"
+                            f"Imported {len(selected)} item(s)! You can review all imported "
                             "items in your Profile tab."
                         )
                         st.rerun()

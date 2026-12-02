@@ -1,16 +1,19 @@
-# Runtime
+# Runtime (what the app imports)
 pydantic>=2.7,<3
 pydantic-settings>=2.3,<3
 structlog>=24.1
-
-# Dev/test
-pytest>=8.2
-black>=24.8
-ruff>=0.6
-mypy>=1.10
-typing-extensions>=4.12
-pre-commit>=3.7
+PyYAML>=6.0
+rapidfuzz>=3.9
+pandas>=2.2
 streamlit>=1.37.0
 reportlab>=4.2.0
-# types-reportlab
 groq>=0.5.0
+
+# Dev and CI checks: pinned, so a new release of a checker can't turn CI red on its own
+pytest==9.2.0
+black==26.10.1
+ruff==0.17.6
+mypy==2.4.1
+types-PyYAML==6.0.12.20261122
+pandas-stubs==3.1.0.261029
+pre-commit==4.7.0

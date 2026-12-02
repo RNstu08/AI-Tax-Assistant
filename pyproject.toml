@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "MVP scaffold for a grounded German employee tax assistant (2024–2025)"
 readme = "README.md"
 requires-python = ">=3.11"
-authors = [{ name = "Your Name" }]
+authors = [{ name = "Ranjith Nandish" }]
 
 [tool.black]
 line-length = 100
@@ -47,6 +47,3 @@ pythonpath = ["."]
 where = ["."]
 include = ["app*", "tools*"]
 exclude = ["tests*"]
-
-[[tool.mypy.per-file-ignores]]
-"app/ocr/*.py" = ["import-untyped"]

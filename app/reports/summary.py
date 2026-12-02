@@ -40,7 +40,7 @@ def build_receipts_checklist(itemization: list[ItemizedEntry], lang: str = "en")
     checklist_items: list[str] = []
     seen_categories = {entry.category for entry in itemization}
 
-    # FIX: Use the CopyKey enum for all calls to the 't' function
+    # Use the CopyKey enum for all calls to the 't' function
     if "commuting" in seen_categories:
         checklist_items.append(t(lang, CopyKey.CHECKLIST_COMMUTING))
     if "home_office" in seen_categories:

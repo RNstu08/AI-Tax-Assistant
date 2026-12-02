@@ -16,7 +16,7 @@ def render_rules_panel(state: TurnState | None) -> None:
     st.subheader(t(lang, CopyKey.RULES_BROWSER_TITLE))
     svc = RulesService()
 
-    # FIX: Use the correct enum member 'CopyKey.SEARCH_RULES'
+    # Use the correct enum member 'CopyKey.SEARCH_RULES'
     query = st.text_input(t(lang, CopyKey.SEARCH_RULES))
     year = st.selectbox(t(lang, CopyKey.YEAR_FILTER), options=[None, 2024, 2025], index=0)
 

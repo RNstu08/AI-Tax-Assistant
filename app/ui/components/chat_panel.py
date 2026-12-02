@@ -32,7 +32,7 @@ def render_chat_panel() -> None:
             placeholder = st.empty()
             full_response = ""
 
-            def on_token(token: str):
+            def on_token(token: str) -> None:
                 nonlocal full_response
                 full_response += token
                 placeholder.markdown(full_response + "▌")

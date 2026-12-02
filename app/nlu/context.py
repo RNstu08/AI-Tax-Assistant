@@ -11,19 +11,21 @@ class EntityMemory:
         # Sort entities by timestamp on load, most recent first
         self.entities = sorted(entities or [], key=lambda x: x.get("ts", 0), reverse=True)
         self.now_ms = int(time.time() * 1000)
+        self.changed = False  # True once this turn remembers something, so it gets saved
 
     @staticmethod
-    def from_profile(data: dict) -> EntityMemory:
+    def from_profile(data: dict[str, Any]) -> EntityMemory:
         """Loads the memory from a user profile dictionary."""
         return EntityMemory((data or {}).get("nlu_memory", {}).get("entities", []))
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Serializes the memory to a dictionary for saving to the profile."""
         return {"entities": self.entities[:20]}  # Persist the 20 most recent entities
 
     def remember(self, entity: dict[str, Any]) -> None:
         """Adds a new entity to the top of the memory stack."""
         entity["ts"] = self.now_ms
+        self.changed = True
         self.entities.insert(0, entity)
         # Prune the memory to keep it from growing indefinitely
         self.entities = self.entities[:20]
